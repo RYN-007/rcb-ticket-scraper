@@ -202,6 +202,89 @@ async def send_slack_notification(message: str):
         notification_dict = notification.model_dump()
         await db.notifications.insert_one(notification_dict)
 
+async def send_email_notification(subject: str, event_name: str, event_url: str):
+    """Send email notification using Resend"""
+    try:
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: Arial, sans-serif; background-color: #050505; color: #ffffff; margin: 0; padding: 20px; }}
+                .container {{ max-width: 600px; margin: 0 auto; background-color: #0A0A0A; border: 2px solid #22c55e; padding: 30px; }}
+                .header {{ text-align: center; margin-bottom: 30px; }}
+                .header h1 {{ color: #22c55e; font-size: 32px; margin: 0; text-transform: uppercase; }}
+                .ticket-icon {{ font-size: 60px; margin: 20px 0; }}
+                .content {{ margin: 20px 0; line-height: 1.6; }}
+                .event-details {{ background-color: #111111; border-left: 4px solid #22c55e; padding: 15px; margin: 20px 0; }}
+                .event-details strong {{ color: #22c55e; }}
+                .button {{ display: inline-block; background-color: #22c55e; color: #000000; padding: 15px 40px; text-decoration: none; font-weight: bold; text-transform: uppercase; margin: 20px 0; border-radius: 2px; }}
+                .footer {{ text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #27272a; color: #a1a1aa; font-size: 12px; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <div class="ticket-icon">🎟️</div>
+                    <h1>RCB Tickets Available!</h1>
+                </div>
+                
+                <div class="content">
+                    <p>Great news! RCB IPL tickets are now available on BookMyShow for Bangalore matches!</p>
+                    
+                    <div class="event-details">
+                        <strong>Event:</strong> {event_name}<br>
+                        <strong>Location:</strong> Bangalore<br>
+                        <strong>Status:</strong> <span style="color: #22c55e;">BOOKING OPEN</span>
+                    </div>
+                    
+                    <p>Don't miss out - tickets may sell out quickly!</p>
+                    
+                    <div style="text-align: center;">
+                        <a href="{event_url}" class="button">Book Tickets Now</a>
+                    </div>
+                </div>
+                
+                <div class="footer">
+                    <p>You're receiving this because you subscribed to RCB ticket alerts</p>
+                    <p>RCB Ticket Scraper Command Center</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [RECIPIENT_EMAIL],
+            "subject": subject,
+            "html": html_content
+        }
+        
+        # Run sync SDK in thread to keep FastAPI non-blocking
+        email = await asyncio.to_thread(resend.Emails.send, params)
+        
+        # Log notification
+        notification = NotificationHistory(
+            timestamp=datetime.now(timezone.utc).isoformat(),
+            message=f"Email sent to {RECIPIENT_EMAIL}: {subject}",
+            status="success"
+        )
+        notification_dict = notification.model_dump()
+        await db.notifications.insert_one(notification_dict)
+        
+        logger.info(f"Email notification sent successfully to {RECIPIENT_EMAIL}")
+        
+    except Exception as e:
+        logger.error(f"Failed to send email notification: {str(e)}")
+        notification = NotificationHistory(
+            timestamp=datetime.now(timezone.utc).isoformat(),
+            message=f"Failed to send email: {str(e)}",
+            status="error"
+        )
+        notification_dict = notification.model_dump()
+        await db.notifications.insert_one(notification_dict)
+
 # Scheduled job
 async def scheduled_scrape():
     """Run scraping on schedule"""
