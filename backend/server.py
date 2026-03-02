@@ -37,6 +37,11 @@ logger = logging.getLogger(__name__)
 # Scheduler
 scheduler = AsyncIOScheduler()
 
+# Initialize Resend
+resend.api_key = os.environ.get('RESEND_API_KEY')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+RECIPIENT_EMAIL = os.environ.get('RECIPIENT_EMAIL', 'ai.ryn.mee@gmail.com')
+
 # Models
 class ScraperStatus(BaseModel):
     model_config = ConfigDict(extra="ignore")
