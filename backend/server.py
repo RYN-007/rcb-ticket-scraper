@@ -317,7 +317,9 @@ async def get_scraper_status():
         "next_check": next_run,
         "tickets_found": last_log["tickets_found"] if last_log else False,
         "last_update": datetime.now(timezone.utc).isoformat(),
-        "slack_configured": slack_webhook_url is not None
+        "slack_configured": slack_webhook_url is not None,
+        "email_configured": bool(resend.api_key and RECIPIENT_EMAIL),
+        "email_recipient": RECIPIENT_EMAIL
     }
 
 @api_router.post("/scraper/trigger", response_model=TriggerResponse)
