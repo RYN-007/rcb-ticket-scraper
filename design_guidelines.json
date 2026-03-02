@@ -1,0 +1,94 @@
+{
+  "project_name": "RCB Ticket Scraper Command Center",
+  "design_philosophy": {
+    "theme": "Tactical Terminal",
+    "persona": "E1 - The Anti-AI Designer",
+    "core_concept": "A high-contrast, hacker-style dashboard for real-time monitoring. No gradients, just pure data, neon edges, and tactical layouts.",
+    "emotional_tone": "Urgent, Precision, Tech-Native, Underground"
+  },
+  "typography": {
+    "primary_font": "Barlow Condensed",
+    "secondary_font": "JetBrains Mono",
+    "font_weights": {
+      "headings": "700",
+      "body": "400",
+      "bold": "600"
+    },
+    "heading_style": "uppercase tracking-widest font-bold",
+    "body_style": "font-mono text-sm tracking-tight"
+  },
+  "colors": {
+    "palette": {
+      "background": "#050505",
+      "surface": "#0A0A0A",
+      "surface_highlight": "#111111",
+      "primary": "#22c55e",
+      "primary_glow": "rgba(34, 197, 94, 0.5)",
+      "accent": "#ef4444",
+      "text_primary": "#ffffff",
+      "text_secondary": "#a1a1aa",
+      "border": "#27272a"
+    },
+    "usage": {
+      "body_bg": "bg-[#050505]",
+      "card_bg": "bg-[#0A0A0A]",
+      "text_main": "text-white",
+      "text_dim": "text-zinc-500",
+      "accent_success": "text-green-500",
+      "accent_error": "text-red-500",
+      "border_subtle": "border-zinc-900",
+      "border_active": "border-green-500/50"
+    }
+  },
+  "layout": {
+    "grid_system": "Bento Grid (Mode B - High Density)",
+    "container_padding": "p-4 md:p-8",
+    "spacing_scale": "relaxed (gap-6)",
+    "border_radius": "rounded-none (Tactical Sharpness) or rounded-sm"
+  },
+  "visual_enhancers": {
+    "shadows": "shadow-[0_0_20px_rgba(34,197,94,0.1)]",
+    "borders": "border border-white/10",
+    "textures": "scanlines (optional CSS overlay)",
+    "animations": {
+      "pulse": "animate-pulse",
+      "blink": "animate-[blink_1s_infinite]"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-green-600 hover:bg-green-500 text-black font-bold uppercase tracking-wider px-6 py-3 rounded-none clip-path-polygon",
+      "secondary": "border border-green-600/50 text-green-500 hover:bg-green-950/30 uppercase tracking-wider px-6 py-3 rounded-none"
+    },
+    "cards": {
+      "base": "bg-[#0A0A0A] border border-white/10 p-6 relative overflow-hidden group hover:border-green-500/30 transition-colors duration-300",
+      "header": "font-mono text-xs text-green-500/70 mb-4 uppercase tracking-widest border-b border-white/5 pb-2"
+    },
+    "inputs": {
+      "base": "bg-black border border-white/20 text-white font-mono focus:border-green-500 focus:ring-1 focus:ring-green-500/50 rounded-none placeholder:text-zinc-700"
+    },
+    "status_indicators": {
+      "active": "h-3 w-3 rounded-full bg-green-500 shadow-[0_0_10px_#22c55e]",
+      "inactive": "h-3 w-3 rounded-full bg-zinc-700"
+    }
+  },
+  "image_urls": {
+    "hero_bg": "https://images.unsplash.com/photo-1750716413341-fd5d93296a76?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "stadium_night": "https://images.unsplash.com/photo-1750716413756-b66624b64ce4?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "cricket_action": "https://images.pexels.com/photos/29047136/pexels-photo-29047136.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+  },
+  "icons": {
+    "library": "lucide-react",
+    "preferred_icons": ["Terminal", "Activity", "Ticket", "Siren", "Wifi", "Zap", "Shield"]
+  },
+  "universal_guidelines": [
+    "NEVER use gradients for backgrounds. Keep it flat and deep black.",
+    "Use 'Barlow Condensed' for all headings. If not available, use a strong condensed sans.",
+    "Use 'JetBrains Mono' for all data, logs, and labels.",
+    "Text size contrast: Headings should be HUGE (text-4xl+), labels TINY (text-xs).",
+    "Green is the only accent color. Use Red only for critical errors.",
+    "Borders are your friend. Use 1px borders to define grid areas.",
+    "The UI should feel like a piece of software used by a stadium security team."
+  ],
+  "instructions_to_main_agent": "Build a single-page dashboard. The background should be the deep void (#050505). Use the grid system to separate 'Status', 'Logs', 'Manual Trigger', and 'Notifications'. The 'Logs' section should look like a terminal window with scrolling green text. The 'Status' section should use the stadium image as a darkened background with a big neon status overlay."
+}
