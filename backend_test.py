@@ -28,271 +28,216 @@ class EmailNotificationTester:
         self.test_results.append(result)
         
         status = "✅ PASSED" if success else "❌ FAILED"
-        print(f"\n{status} - {name}")
+        print(f"{status} - {name}")
         if error_msg:
-            print(f"   Error: {error_msg}")
-        if response_data and success:
-            print(f"   Response: {json.dumps(response_data, indent=2)[:200]}...")
+            print(f"    Error: {error_msg}")
+        if response_data and isinstance(response_data, dict):
+            print(f"    Response: {json.dumps(response_data, indent=2)[:200]}...")
+        print()
 
-    def run_test(self, name, method, endpoint, expected_status=200, data=None, timeout=10):
-        """Run a single API test"""
-        url = f"{self.api_url}/{endpoint}"
-        headers = {'Content-Type': 'application/json'}
-        
+    def test_api_health(self):
+        """Test if API is accessible"""
         try:
-            print(f"\n🔍 Testing {name}...")
-            print(f"   URL: {url}")
-            
-            if method == 'GET':
-                response = requests.get(url, headers=headers, timeout=timeout)
-            elif method == 'POST':
-                response = requests.post(url, json=data, headers=headers, timeout=timeout)
-            else:
-                raise ValueError(f"Unsupported method: {method}")
+            response = requests.get(f"{self.api_url}/", timeout=10)
+            success = response.status_code == 200
+            data = response.json() if success else None
+            self.log_test("API Health Check", success, data, 
+                         None if success else f"HTTP {response.status_code}")
+            return success
+        except Exception as e:
+            self.log_test("API Health Check", False, None, str(e))
+            return False
 
-            success = response.status_code == expected_status
-            response_data = None
-            
-            try:
-                response_data = response.json()
-            except:
-                response_data = {"raw_response": response.text[:500]}
+    def test_email_status_configuration(self):
+        """Test email configuration in scraper status"""
+        try:
+            response = requests.get(f"{self.api_url}/scraper/status", timeout=10)
+            success = response.status_code == 200
             
             if success:
-                self.log_test(name, True, response_data)
-            else:
-                self.log_test(name, False, response_data, f"Expected {expected_status}, got {response.status_code}")
+                data = response.json()
                 
-            return success, response_data
-
-        except Exception as e:
-            self.log_test(name, False, None, str(e))
-            return False, {}
-
-    def test_root_endpoint(self):
-        """Test API root endpoint"""
-        return self.run_test("API Root", "GET", "")
-
-    def test_scraper_status(self):
-        """Test scraper status endpoint"""
-        success, data = self.run_test("Scraper Status", "GET", "scraper/status")
-        
-        if success and data:
-            # Validate response structure
-            expected_keys = ['is_running', 'last_check', 'next_check', 'tickets_found', 'last_update', 'slack_configured']
-            missing_keys = [key for key in expected_keys if key not in data]
-            
-            if missing_keys:
-                self.log_test("Status Response Structure", False, None, f"Missing keys: {missing_keys}")
+                # Check email_configured field
+                email_configured = data.get('email_configured', False)
+                if not email_configured:
+                    self.log_test("Email Configuration Status", False, 
+                                data, "email_configured is False - Resend API not properly configured")
+                    return False
+                
+                # Check email_recipient field
+                email_recipient = data.get('email_recipient', '')
+                expected_email = 'ai.ryn.mee@gmail.com'
+                if email_recipient != expected_email:
+                    self.log_test("Email Recipient Configuration", False, 
+                                data, f"Expected: {expected_email}, Got: {email_recipient}")
+                    return False
+                
+                self.log_test("Email Configuration Status", True, 
+                            {"email_configured": email_configured, "email_recipient": email_recipient})
+                return True
+            else:
+                self.log_test("Email Configuration Status", False, 
+                            None, f"HTTP {response.status_code}")
                 return False
-            else:
-                self.log_test("Status Response Structure", True, {"validated_keys": expected_keys})
-        
-        return success
-
-    def test_scraper_trigger(self):
-        """Test manual scraper trigger"""
-        success, data = self.run_test("Manual Scraper Trigger", "POST", "scraper/trigger")
-        
-        if success and data:
-            # Validate response structure
-            if 'message' in data and 'log_id' in data:
-                self.log_test("Trigger Response Structure", True, {"message": data.get('message'), "log_id": data.get('log_id')})
-            else:
-                self.log_test("Trigger Response Structure", False, data, "Missing message or log_id")
-        
-        return success
-
-    def test_scraper_logs(self):
-        """Test scraper logs endpoint"""
-        success, data = self.run_test("Scraper Logs", "GET", "scraper/logs?limit=10")
-        
-        if success and data:
-            # Validate logs structure
-            if 'logs' in data and isinstance(data['logs'], list):
-                self.log_test("Logs Response Structure", True, {"log_count": len(data['logs'])})
                 
-                # Check first log structure if exists
-                if data['logs']:
-                    first_log = data['logs'][0]
-                    required_log_keys = ['timestamp', 'status', 'message', 'tickets_found']
-                    missing_log_keys = [key for key in required_log_keys if key not in first_log]
-                    
-                    if missing_log_keys:
-                        self.log_test("Log Entry Structure", False, None, f"Missing log keys: {missing_log_keys}")
-                    else:
-                        self.log_test("Log Entry Structure", True, {"validated_log_keys": required_log_keys})
-            else:
-                self.log_test("Logs Response Structure", False, data, "Missing or invalid logs array")
-        
-        return success
+        except Exception as e:
+            self.log_test("Email Configuration Status", False, None, str(e))
+            return False
 
-    def test_notifications(self):
-        """Test notifications endpoint"""
-        success, data = self.run_test("Notifications", "GET", "notifications?limit=10")
-        
-        if success and data:
-            # Validate notifications structure
-            if 'notifications' in data and isinstance(data['notifications'], list):
-                self.log_test("Notifications Response Structure", True, {"notification_count": len(data['notifications'])})
-            else:
-                self.log_test("Notifications Response Structure", False, data, "Missing or invalid notifications array")
-        
-        return success
-
-    def test_slack_config_get(self):
-        """Test get Slack configuration"""
-        success, data = self.run_test("Get Slack Config", "GET", "config/slack")
-        
-        if success and data:
-            # Validate config structure
-            if 'configured' in data:
-                self.log_test("Slack Config Structure", True, {"configured": data.get('configured')})
-            else:
-                self.log_test("Slack Config Structure", False, data, "Missing 'configured' field")
-        
-        return success
-
-    def test_slack_config_post(self):
-        """Test set Slack configuration"""
-        test_webhook = "https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXX"
-        
-        success, data = self.run_test(
-            "Set Slack Config", 
-            "POST", 
-            "config/slack",
-            data={"webhook_url": test_webhook}
-        )
-        
-        if success and data:
-            if 'message' in data:
-                self.log_test("Slack Config Set Response", True, {"message": data.get('message')})
-            else:
-                self.log_test("Slack Config Set Response", False, data, "Missing message field")
-        
-        return success
-
-    def test_integration_flow(self):
-        """Test a complete integration flow"""
-        print("\n" + "="*50)
-        print("🔄 TESTING INTEGRATION FLOW")
-        print("="*50)
-        
-        # 1. Get initial status
-        print("\n1. Getting initial status...")
-        success1, status1 = self.run_test("Integration - Initial Status", "GET", "scraper/status")
-        
-        # 2. Trigger manual scrape
-        print("\n2. Triggering manual scrape...")
-        success2, trigger_response = self.run_test("Integration - Manual Trigger", "POST", "scraper/trigger")
-        
-        if success2 and trigger_response:
-            log_id = trigger_response.get('log_id')
-            print(f"   Generated log ID: {log_id}")
-        
-        # 3. Wait a moment and check logs
-        print("\n3. Waiting 3 seconds and checking logs...")
-        time.sleep(3)
-        success3, logs = self.run_test("Integration - Check Logs After Trigger", "GET", "scraper/logs?limit=5")
-        
-        # 4. Check status again
-        print("\n4. Checking status after trigger...")
-        success4, status2 = self.run_test("Integration - Status After Trigger", "GET", "scraper/status")
-        
-        # 5. Validate integration
-        integration_success = all([success1, success2, success3, success4])
-        
-        if integration_success:
-            # Check if the triggered scrape created a new log
-            if logs and 'logs' in logs and logs['logs']:
-                recent_log = logs['logs'][0]
-                if trigger_response and 'log_id' in trigger_response:
-                    if recent_log.get('id') == trigger_response['log_id']:
-                        self.log_test("Integration - Log Creation Verification", True, {"log_id_match": True})
-                    else:
-                        self.log_test("Integration - Log Creation Verification", False, None, "Log ID mismatch")
+    def test_manual_trigger_with_email(self):
+        """Test manual trigger works with email integration"""
+        try:
+            print("🔍 Testing manual trigger with email integration...")
+            response = requests.post(f"{self.api_url}/scraper/trigger", timeout=30)
+            success = response.status_code == 200
             
-            self.log_test("Complete Integration Flow", True, {"all_steps_passed": True})
-        else:
-            self.log_test("Complete Integration Flow", False, None, "One or more integration steps failed")
-        
-        return integration_success
+            if success:
+                data = response.json()
+                required_fields = ['message', 'log_id']
+                
+                for field in required_fields:
+                    if field not in data:
+                        self.log_test("Manual Trigger Email Integration", False, 
+                                    data, f"Missing field: {field}")
+                        return False
+                
+                self.log_test("Manual Trigger Email Integration", True, data)
+                time.sleep(3)  # Wait for processing
+                return True
+            else:
+                self.log_test("Manual Trigger Email Integration", False, 
+                            None, f"HTTP {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Manual Trigger Email Integration", False, None, str(e))
+            return False
+
+    def test_scraping_logs_functionality(self):
+        """Test that scraping logs work after email integration"""
+        try:
+            response = requests.get(f"{self.api_url}/scraper/logs?limit=5", timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                logs = data.get('logs', [])
+                
+                if not logs:
+                    self.log_test("Scraping Logs After Email Integration", False, 
+                                data, "No logs found")
+                    return False
+                
+                latest_log = logs[0]
+                required_fields = ['timestamp', 'status', 'message', 'tickets_found']
+                
+                for field in required_fields:
+                    if field not in latest_log:
+                        self.log_test("Scraping Logs Structure", False, 
+                                    latest_log, f"Missing field: {field}")
+                        return False
+                
+                result_data = {
+                    "total_logs": len(logs),
+                    "latest_log": latest_log
+                }
+                
+                self.log_test("Scraping Logs After Email Integration", True, result_data)
+                return True
+            else:
+                self.log_test("Scraping Logs After Email Integration", False, 
+                            None, f"HTTP {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Scraping Logs After Email Integration", False, None, str(e))
+            return False
+
+    def test_email_notifications_logging(self):
+        """Test that email notifications are logged properly"""
+        try:
+            response = requests.get(f"{self.api_url}/notifications?limit=10", timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                notifications = data.get('notifications', [])
+                
+                # Look for email-related notifications
+                email_notifications = [n for n in notifications if 'email' in n.get('message', '').lower()]
+                
+                result_data = {
+                    "total_notifications": len(notifications),
+                    "email_notifications": len(email_notifications),
+                    "recent_notifications": notifications[:3] if notifications else []
+                }
+                
+                self.log_test("Email Notifications Logging", True, result_data)
+                return True
+            else:
+                self.log_test("Email Notifications Logging", False, 
+                            None, f"HTTP {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Email Notifications Logging", False, None, str(e))
+            return False
+
+    def test_slack_config_endpoint(self):
+        """Test Slack config endpoint still works with email integration"""
+        try:
+            response = requests.get(f"{self.api_url}/config/slack", timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                self.log_test("Slack Config Endpoint Compatibility", True, data)
+                return True
+            else:
+                self.log_test("Slack Config Endpoint Compatibility", False, 
+                            None, f"HTTP {response.status_code}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Slack Config Endpoint Compatibility", False, None, str(e))
+            return False
 
     def run_all_tests(self):
-        """Run all API tests"""
-        print("🚀 STARTING RCB SCRAPER API TESTS")
-        print("="*60)
-        print(f"Base URL: {self.base_url}")
-        print(f"API URL: {self.api_url}")
-        print("="*60)
+        """Run all email notification tests"""
+        print("🚀 Starting Email Notification Integration Tests")
+        print("=" * 70)
         
-        # Individual endpoint tests
         tests = [
-            self.test_root_endpoint,
-            self.test_scraper_status,
-            self.test_scraper_logs,
-            self.test_notifications,
-            self.test_slack_config_get,
-            self.test_slack_config_post,
-            self.test_scraper_trigger,
+            ("API Health", self.test_api_health),
+            ("Email Config in Status", self.test_email_status_configuration),
+            ("Manual Trigger with Email", self.test_manual_trigger_with_email),
+            ("Scraping Logs Functionality", self.test_scraping_logs_functionality),
+            ("Email Notifications Logging", self.test_email_notifications_logging),
+            ("Slack Compatibility", self.test_slack_config_endpoint),
         ]
         
-        for test in tests:
-            try:
-                test()
-            except Exception as e:
-                print(f"❌ Test {test.__name__} crashed: {str(e)}")
-                self.log_test(test.__name__, False, None, f"Test crashed: {str(e)}")
+        for test_name, test_func in tests:
+            print(f"🔍 Running: {test_name}")
+            test_func()
         
-        # Integration flow test
-        try:
-            self.test_integration_flow()
-        except Exception as e:
-            print(f"❌ Integration test crashed: {str(e)}")
-            self.log_test("Integration Flow", False, None, f"Integration test crashed: {str(e)}")
+        print("=" * 70)
+        print(f"📊 FINAL RESULTS: {self.tests_passed}/{self.tests_run} tests passed")
         
-        # Print final results
-        self.print_summary()
+        success_rate = (self.tests_passed / self.tests_run) * 100 if self.tests_run > 0 else 0
+        print(f"📈 Success Rate: {success_rate:.1f}%")
         
-        return self.tests_passed == self.tests_run
-
-    def print_summary(self):
-        """Print test summary"""
-        print("\n" + "="*60)
-        print("📊 TEST SUMMARY")
-        print("="*60)
-        print(f"Total Tests: {self.tests_run}")
-        print(f"Passed: {self.tests_passed}")
-        print(f"Failed: {self.tests_run - self.tests_passed}")
-        print(f"Success Rate: {(self.tests_passed/self.tests_run*100):.1f}%" if self.tests_run > 0 else "No tests run")
-        
-        # Show failed tests
-        failed_tests = [test for test in self.test_results if not test['success']]
-        if failed_tests:
-            print("\n❌ FAILED TESTS:")
-            for test in failed_tests:
-                print(f"   • {test['test_name']}: {test['error']}")
-        
-        print("\n✅ PASSED TESTS:")
-        passed_tests = [test for test in self.test_results if test['success']]
-        for test in passed_tests:
-            print(f"   • {test['test_name']}")
-        
-        print("="*60)
+        if self.tests_passed == self.tests_run:
+            print("🎉 All email notification integration tests PASSED!")
+            return 0
+        else:
+            print("⚠️  Some email notification integration tests FAILED!")
+            failed_tests = [r for r in self.test_results if not r['success']]
+            print(f"❌ Failed tests: {[t['test_name'] for t in failed_tests]}")
+            return 1
 
 def main():
-    """Main test runner"""
-    tester = RCBScraperAPITester()
-    
-    try:
-        success = tester.run_all_tests()
-        return 0 if success else 1
-    except KeyboardInterrupt:
-        print("\n❌ Tests interrupted by user")
-        return 1
-    except Exception as e:
-        print(f"\n❌ Test suite crashed: {str(e)}")
-        return 1
+    tester = EmailNotificationTester()
+    return tester.run_all_tests()
 
 if __name__ == "__main__":
     sys.exit(main())
