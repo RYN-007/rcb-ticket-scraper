@@ -142,6 +142,14 @@ async def scrape_bookmyshow():
                 f"🎉 RCB IPL Tickets Available! 🎉\n\nTickets for RCB have been found on BookMyShow in Bangalore!\n\nCheck now: https://in.bookmyshow.com/explore/sports-bengaluru"
             )
         
+        # Send Email notification if tickets found
+        if tickets_found:
+            await send_email_notification(
+                subject="🎉 RCB IPL Tickets Available in Bangalore!",
+                event_name=event_details[0]['name'] if event_details else "RCB IPL Match",
+                event_url=event_details[0]['url'] if event_details else "https://in.bookmyshow.com/explore/sports-bengaluru"
+            )
+        
         logger.info(f"Scraping completed. Tickets found: {tickets_found}")
         return log_entry
         
