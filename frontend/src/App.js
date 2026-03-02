@@ -226,6 +226,22 @@ function App() {
                     </p>
                   </div>
                   <div>
+                    <p className="text-xs text-zinc-500 uppercase tracking-wide font-mono">Email Status</p>
+                    <p className="text-sm font-mono mt-1" data-testid="email-status">
+                      {status?.email_configured ? (
+                        <span className="text-green-500">ACTIVE</span>
+                      ) : (
+                        <span className="text-red-500">DISABLED</span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="col-span-2">
+                    <p className="text-xs text-zinc-500 uppercase tracking-wide font-mono">Email Recipient</p>
+                    <p className="text-sm text-green-500 font-mono mt-1" data-testid="email-recipient">
+                      {status?.email_recipient || 'Not configured'}
+                    </p>
+                  </div>
+                  <div>
                     <p className="text-xs text-zinc-500 uppercase tracking-wide font-mono">System</p>
                     <p className="text-sm text-green-500 font-mono mt-1" data-testid="system-status">
                       {status?.is_running ? 'ACTIVE' : 'IDLE'}
